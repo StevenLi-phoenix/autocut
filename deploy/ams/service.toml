@@ -1,6 +1,6 @@
-# autocut worker (DSH hands) on 127.0.0.1:8102, as dsh-runtime under AMS. Migrated from LaunchAgent
+# autocut worker (DSH hands) on 127.0.0.1:8102, as the owner (lishuyu) under AMS. Migrated from LaunchAgent
 # app.lishuyu.autocut.worker (tcc-host). Runs from the deploy copy /Users/Shared/ams-apps/autocut
-# (deploy/ams-deploy.sh). Install: sudo -n -u dsh-runtime tee /Users/dsh-runtime/.ams/services/autocut-worker/service.toml
+# (deploy/ams-deploy.sh). Install: copy to /Users/lishuyu/srv/.ams/services/autocut-worker/service.toml, then `ams ctl reload`
 # Secrets (ams secret set autocut-worker <NAME>, value on stdin; read by worker/config.py load_secrets):
 #   AUTOCUT_FEIYU_KEY        feiyu TTS key (laptop :19880)
 #   AUTOCUT_DSH_EVENT_TOKEN  DSH ingest token for autocut.* events

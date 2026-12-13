@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Changed
+- AMS 改由主人账号 `lishuyu` 运行（状态目录 `/Users/lishuyu/srv/.ams`）：`deploy/ams-deploy.sh` 直接调 ams CLI，不再 sudo 到 `dsh-runtime`；服务声明与文档同步。
+
 ### Added
 - `deploy/ams-deploy.sh` 也能以 `dsh-runtime` 身份运行：已经是服务用户时不再走 sudo，DSH 可以自己部署。
 - `autocut-worker`：本机 HTTP 外壳（白名单、路径限定、异步 run、取消、重活互斥、ingest、上传/下载），供 DSH agent 调用。

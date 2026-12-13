@@ -1,7 +1,7 @@
 #!/bin/bash
 # Deploy this checkout to the AMS deploy copy and restart the AMS service autocut-worker. Run on the mini
-# as the owner (lishuyu) or the service user (dsh-runtime) from the source checkout after `git pull`. Replaces deploy/install-mini.sh once the
-# worker runs under AMS (as dsh-runtime, which cannot read the owner's home or uv pythons).
+# as the owner (lishuyu, who also runs AMS) from the source checkout after `git pull`. Replaces deploy/install-mini.sh once the
+# worker runs under AMS (deploy copy outside the owner's home, python from /Users/Shared/ams-apps/python).
 #
 #   deploy/ams-deploy.sh [--no-restart]
 #
@@ -30,7 +30,7 @@ fi
 mkdir -p "$DEST/bin"
 
 echo "ams-deploy: rsync $SRC -> $DEST"
-# -rlpc, not -a: the deploy copy holds files of both the owner and dsh-runtime, and only a file's owner may set its mtime.
+# -rlpc, not -a: the deploy copy may hold files written by other users, and only a file's owner may set its mtime.
 rsync -rlpc --delete \
   --exclude /.git --exclude /.venv --exclude /bin --exclude /ingest.env --exclude /worker.env --exclude '/.worker.env*' \
   --exclude /logs --exclude /tests --exclude /evals --exclude /fixtures --exclude __pycache__ --exclude '*.pyc' \
@@ -48,15 +48,8 @@ fi
 chmod -R a+rX "$DEST"
 
 if [ "$restart" = 1 ]; then
-  # The owner goes through sudo; DSH already runs as the service user.
-  ams() {
-    if [ "$(id -un)" = dsh-runtime ]; then
-      env AMS_STATE_DIR=/Users/dsh-runtime/.ams /Users/dsh-runtime/ams/.venv/bin/ams "$@"
-    else
-      sudo -n -u dsh-runtime env HOME=/Users/dsh-runtime AMS_STATE_DIR=/Users/dsh-runtime/.ams \
-        /Users/dsh-runtime/ams/.venv/bin/ams "$@"
-    fi
-  }
+  # AMS runs as the owner (LaunchAgent app.lishuyu.ams): its CLI needs no sudo.
+  ams() { env AMS_STATE_DIR=/Users/lishuyu/srv/.ams /Users/lishuyu/srv/ams/.venv/bin/ams "$@"; }
   echo "ams-deploy: ams ctl restart autocut-worker"
   ( cd / && ams ctl restart autocut-worker )
 fi
