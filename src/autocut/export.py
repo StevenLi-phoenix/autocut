@@ -550,7 +550,7 @@ def _write_edl(plan: Plan, output: Output, path: Path) -> None:
         has_a = bool(a.info.audio) and a.kind != "image" and not s.mute
         track = "AA/V" if has_a else "V"
         lines.append(f"{n:03d}  AX       {track:<5} C        {_tc(c.in_f, nominal)} {_tc(c.in_f + c.src_f, nominal)} {_tc(c.f0, nominal)} {_tc(c.f1, nominal)}")
-        if abs(s.speed - 1.0) > 1e-9:
+        if abs(s.speed - 1.0) > 1e-9 or s.reverse:  # 原速倒放也要 M2（-fps），否则 NLE 里会正放
             lines.append(f"M2   AX       {float(fps) * (-s.speed if s.reverse else s.speed):05.1f}                {_tc(c.in_f, nominal)}")
         lines.append(f"* FROM CLIP NAME: {a.path.name}")
         lines.append(f"* SOURCE FILE: {a.path}")
