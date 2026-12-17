@@ -304,3 +304,16 @@ def test_unknown_format_and_missing_source_are_explained(tmp_path: Path) -> None
     plan.sources["a"].path = str(tmp_path / "gone.mp4")
     with pytest.raises(Exception, match="gone.mp4"):
         export(plan, "fcpxml")
+
+
+def test_edl_reverse_at_normal_speed_writes_m2(tmp_path: Path) -> None:
+    """原速倒放的段也要写 M2（负速度），否则导入 NLE 后正放、与成片不一致。不依赖 fixtures/media。"""
+    src = tmp_path / "src25.mp4"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc=s=160x90:r=25:d=6", "-f", "lavfi", "-i", "sine=d=6",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(src)], check=True)
+    plan = Plan(recipe="cut", sources={"s": Source(id="s", path=str(src), kind="video", duration=6.0)},
+                outputs=[Output(id="o", segments=[Segment("a", "s", 0.0, 2.0), Segment("b", "s", 2.0, 4.0, reverse=True)])])
+    plan.path = tmp_path / "p.json"
+    text = export(plan, "edl", tmp_path / "r.edl").read_text()
+    m2 = re.findall(r"^M2\s+AX\s+(-?\d+\.\d)\s", text, re.M)
+    assert m2 == ["-25.0"], text
