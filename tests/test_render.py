@@ -490,3 +490,25 @@ def test_multitrack_source_uses_selected_audio_track(tmp_path: Path) -> None:
     mic, game = src_track(1), src_track(2)
     assert _peak_ncc(out[1], mic) > 0.9 and _peak_ncc(out[2], game) > 0.9
     assert _peak_ncc(out[1], game) < 0.5 and _peak_ncc(out[2], mic) < 0.5
+
+
+def test_stale_srt_removed_when_render_has_no_captions(tmp_path: Path) -> None:
+    """上次渲染留下的同名 .srt 不能留在新成片旁边（check 会按文件名把它当成有字幕）。不依赖 fixtures/media。"""
+    import subprocess as sp
+
+    from autocut.plan import Output, Plan, Segment, Source
+    from autocut.render import render
+
+    src = tmp_path / "src.mp4"
+    sp.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc=s=160x90:r=25:d=3", "-f", "lavfi", "-i", "sine=d=3",
+            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(src)], check=True)
+    plan = Plan(recipe="cut", sources={"s": Source(id="s", path=str(src), kind="video", duration=3.0)},
+                outputs=[Output(id="o", segments=[Segment("a", "s", 0.0, 2.0)])])
+    plan.path = tmp_path / "p.json"
+    plan.outputs[0].captions.enabled = False
+    (res,) = render(plan, burn_captions=False, dry_run=True)
+    stale = res.path.with_suffix(".srt")
+    stale.write_text("1\n00:00:00,000 --> 00:00:01,000\nold\n", encoding="utf-8")
+    (res,) = render(plan, burn_captions=False)
+    assert res.path.exists()
+    assert not stale.exists()

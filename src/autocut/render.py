@@ -800,8 +800,6 @@ def _render_one(plan: Plan, o: Output, base: Path, stem: str, burn_override: boo
             return RenderResult(o.id, out_path, o.duration, None, None, srt_path if b.cues else None, cmd, warnings, graph, lufs)
 
         base.mkdir(parents=True, exist_ok=True)
-        if b.cues or (o.captions.enabled and b.cues):
-            srt_path.write_text(format_srt(b.cues), encoding="utf-8")
         cb("encode", 0.0)
         try:
             _ffmpeg(args, progress=lambda f: cb("encode", f), total=b.total)
@@ -809,6 +807,14 @@ def _render_one(plan: Plan, o: Output, base: Path, stem: str, burn_override: boo
         finally:
             if part.exists():
                 part.unlink()
+        # srt 跟成片一起换：编码成功后才写；这次没有字幕就删掉上次留下的同名 srt，免得它和新成片对不上
+        if b.cues:
+            srt_part = srt_path.with_name(srt_path.name + ".part")
+            srt_part.write_text(format_srt(b.cues), encoding="utf-8")
+            os.replace(srt_part, srt_path)
+        elif srt_path.exists():
+            log.info("这次渲染没有字幕，删除上次留下的 %s", srt_path)
+            srt_path.unlink()
 
         # ---- 实测 ----
         cb("verify", 0.0)
