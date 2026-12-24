@@ -800,8 +800,6 @@ def _render_one(plan: Plan, o: Output, base: Path, stem: str, burn_override: boo
             return RenderResult(o.id, out_path, o.duration, None, None, srt_path if b.cues else None, cmd, warnings, graph, lufs)
 
         base.mkdir(parents=True, exist_ok=True)
-        if b.cues or (o.captions.enabled and b.cues):
-            srt_path.write_text(format_srt(b.cues), encoding="utf-8")
         cb("encode", 0.0)
         try:
             _ffmpeg(args, progress=lambda f: cb("encode", f), total=b.total)
@@ -809,6 +807,16 @@ def _render_one(plan: Plan, o: Output, base: Path, stem: str, burn_override: boo
         finally:
             if part.exists():
                 part.unlink()
+        # srt 跟成片一起换：编码成功后才写。这次没有字幕时，同名的旧 srt 和新成片对不上，挪成 .srt.bak；
+        # 不直接删：它可能是 export --format srt 导出的，或者手工校对过
+        if b.cues:
+            srt_part = srt_path.with_name(srt_path.name + ".part")
+            srt_part.write_text(format_srt(b.cues), encoding="utf-8")
+            os.replace(srt_part, srt_path)
+        elif srt_path.exists():
+            bak = srt_path.with_name(srt_path.name + ".bak")
+            os.replace(srt_path, bak)
+            warnings.append(f"这次渲染没有字幕，原来的 {srt_path.name} 和新成片对不上，已改名为 {bak.name}")
 
         # ---- 实测 ----
         cb("verify", 0.0)
